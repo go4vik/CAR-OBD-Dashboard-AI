@@ -4,3 +4,17 @@ logs/
 OBD Bridge.app/
 cars/active.txt
 .DS_Store
+
+# Local HTTPS certificates and private keys
+certificates/
+
+# Local backups
+backups/
+*.bak
+*.backup
+*.original
+*.phase1-backup
+
+# Personal vehicle trip data
+sample_data/creta_2025_diesel_at/trips/
+sample_data/creta_2025_diesel_at/
