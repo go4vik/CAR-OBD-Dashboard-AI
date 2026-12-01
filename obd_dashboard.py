@@ -1613,19 +1613,41 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+
     def do_GET(self):
         u = urlparse(self.path)
         qs = parse_qs(u.query)
+
         if u.path in ("/", "/index.html"):
             with open(os.path.join(HERE, "dashboard.html"), "rb") as f:
                 return self.send(200, f.read(), "text/html; charset=utf-8")
+
+        if u.path == "/manifest.json":
+            with open(os.path.join(HERE, "manifest.json"), "rb") as f:
+                return self.send(200, f.read(), "application/manifest+json")
+
+        if u.path == "/sw.js":
+            with open(os.path.join(HERE, "sw.js"), "rb") as f:
+                return self.send(200, f.read(), "application/javascript")
+
+        icon_paths = {
+            "/icons/icon-192.png": "icon-192.png",
+            "/icons/icon-512.png": "icon-512.png",
+        }
+        if u.path in icon_paths:
+            icon_file = os.path.join(HERE, "icons", icon_paths[u.path])
+            with open(icon_file, "rb") as f:
+                return self.send(200, f.read(), "image/png")
+
         if u.path == "/api/state":
             return self.send(200, STATE.snapshot(history="history" in qs))
+
         if u.path == "/api/raw":
             since = int(qs.get("since", ["0"])[0])
             with STATE.lock:
                 rows = [r for r in STATE.raw if r["n"] > since]
             return self.send(200, json.dumps(rows))
+
         if u.path == "/api/stream":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -1642,17 +1664,21 @@ class Handler(BaseHTTPRequestHandler):
                     time.sleep(0.25)
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
+
         if u.path == "/api/cars":
             return self.send(200, json.dumps(cars.listing()))
+
         if u.path == "/api/trips":
             import trips
             return self.send(200, json.dumps(trips.index()))
+
         if u.path.startswith("/api/trips/"):
             import trips
             try:
                 return self.send(200, json.dumps(trips.load(u.path.rsplit("/", 1)[1])))
             except Exception:
                 return self.send(404, '{"error":"no such trip"}')
+
         if u.path == "/api/csv":
             with STATE.lock:
                 p = STATE.conn.get("csv")
@@ -1666,6 +1692,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return self.wfile.write(data)
             return self.send(404, '{"error":"no log yet"}')
+
         self.send(404, '{"error":"not found"}')
 
     def do_POST(self):
