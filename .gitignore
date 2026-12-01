@@ -1,3 +1,14 @@
+# Local environment, secrets and certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
 .venv/
 __pycache__/
 logs/
